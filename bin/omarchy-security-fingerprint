@@ -139,11 +139,9 @@ setup_fingerprint() {
       fi
     fi
     echo "Starting fingerprint daemons..."
-    # suspend-hotfix restarts both daemons on ExecStart, so starting it now
-    # would kill the enroll below with Remote peer disconnected. Enable it for
-    # future suspends, but only start the two daemons.
-    sudo systemctl enable open-fprintd.service python3-validity.service python3-validity-suspend-hotfix.service
-    sudo systemctl start open-fprintd.service python3-validity.service
+    # The package enables the suspend hotfix on install. Respect owners who
+    # disabled it because its restart can interrupt a scan on wake.
+    sudo systemctl enable --now open-fprintd.service python3-validity.service
     packages=(usbutils)
   else
     # libfprint-git tracks upstream ahead of the Arch release, so a new reader only

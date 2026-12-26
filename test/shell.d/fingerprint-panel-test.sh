@@ -82,7 +82,7 @@ case "$1" in
   edit) cat > "$ENROLL_TEST_CALLS.override"; exit 0 ;;
 esac
 printf 'systemctl %s\n' "$*" >> "$ENROLL_TEST_CALLS"
-if [[ $1 == "start" && $ENROLL_TEST_START == "fail" ]]; then
+if [[ $1 == "enable" && $2 == "--now" && $ENROLL_TEST_START == "fail" ]]; then
   echo "fixture daemon failed to start" >&2
   exit 1
 fi
@@ -110,9 +110,9 @@ pass "the panel hands a missing Validity driver to the terminal"
 run_enroll installed ok && fail "the fixture has no sensor behind the Validity daemons"
 [[ $(<"$scratch/events") == $'step packages\nstep sensor\nfail no-reader' &&
    -f $ENROLL_TEST_CALLS.override &&
-   $(<"$ENROLL_TEST_CALLS") == $'pacman -Q -- python-validity\nsystemctl try-restart python3-validity.service\nsystemctl enable open-fprintd.service python3-validity.service python3-validity-suspend-hotfix.service\nsystemctl start open-fprintd.service python3-validity.service\npacman -Q -- usbutils' ]] ||
-  fail "the panel enables recovery, starts the two enrollment daemons and keeps the installed backend"
-pass "the panel starts Validity enrollment without starting the suspend hotfix"
+   $(<"$ENROLL_TEST_CALLS") == $'pacman -Q -- python-validity\nsystemctl try-restart python3-validity.service\nsystemctl enable --now open-fprintd.service python3-validity.service\npacman -Q -- usbutils' ]] ||
+  fail "the panel starts both enrollment daemons and preserves the suspend hotfix setting"
+pass "the panel starts Validity enrollment without changing the suspend hotfix"
 
 run_enroll installed fail && fail "the panel stops on a failed Validity daemon"
 [[ $(<"$scratch/events") == $'step packages\nfail packages' ]] &&

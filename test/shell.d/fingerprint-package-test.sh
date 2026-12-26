@@ -469,16 +469,15 @@ pass "initial Validity setup waits for the reader before enrolling"
 
 rm -f "$VALIDITY_INSTALLED"
 INSTALLED=usbutils SCAN_TYPE=press run_setup
-grep -Fxq 'yay -S --noconfirm --needed -- python-validity' "$CALL_LOG" &&
-  grep -Fxq 'systemctl enable open-fprintd.service python3-validity.service python3-validity-suspend-hotfix.service' "$CALL_LOG" &&
-  grep -Fxq 'systemctl start open-fprintd.service python3-validity.service' "$CALL_LOG" &&
+grep -Exq 'yay( --sudo pkexec --sudoflags )? -S --noconfirm --needed -- python-validity' "$CALL_LOG" &&
+  grep -Fxq 'systemctl enable --now open-fprintd.service python3-validity.service' "$CALL_LOG" &&
   grep -Fxq enroll "$CALL_LOG" && ! grep -q '^pacman -S' "$CALL_LOG" ||
   fail "a fresh Validity setup installs its backend and starts only its two daemons" "$(cat "$CALL_LOG")"
-pass "a fresh Validity setup enables suspend recovery and starts only the enrollment daemons"
+pass "a fresh Validity setup starts only the enrollment daemons"
 
 INSTALLED=usbutils SCAN_TYPE=press run_setup
-! grep -q '^yay ' "$CALL_LOG" && grep -Fxq enroll "$CALL_LOG" ||
-  fail "an installed Validity backend goes straight to enrollment without reinstalling" "$(cat "$CALL_LOG")"
+! grep -Eq '^yay |suspend-hotfix' "$CALL_LOG" && grep -Fxq enroll "$CALL_LOG" ||
+  fail "re-enrollment leaves the installed driver and suspend hotfix setting alone" "$(cat "$CALL_LOG")"
 pass "an installed Validity backend goes straight to enrollment"
 
 rm -f "$VALIDITY_INSTALLED"

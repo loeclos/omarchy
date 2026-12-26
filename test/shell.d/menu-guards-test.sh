@@ -172,6 +172,16 @@ for helper in omarchy-pkg-present omarchy-pkg-missing; do
 done
 pass "guard prelude resolves packages through provides, wrapping, and constraints as pacman does"
 
+fingerprint_guard=$(menu_js '
+  const items = menu.parseMenuJsonc(fs.readFileSync(path.join(process.env.ROOT, "default/omarchy/omarchy-menu.jsonc"), "utf8"))
+  return items.find(item => item.id === "remove.security.fingerprint").when
+')
+for backend in fprintd python-validity; do
+  installed="$backend" bash -c 'omarchy-pkg-present() { [[ $* == "$installed" ]]; }
+  '"$fingerprint_guard" || fail "fingerprint removal is available with $backend installed"
+done
+pass "fingerprint removal is available with either backend installed"
+
 # cd is a shell builtin `command -v` finds and a PATH search does not.
 cmd_cases=("gvim" "cd" "absent" "gvim absent" "gvim cd" "")
 for helper in omarchy-cmd-present omarchy-cmd-missing; do
@@ -281,16 +291,6 @@ bash -c "$nounset_script" >/dev/null 2>&1 || fail "a batch whose groups all fini
 OMARCHY_TEST_UNSET=set bash -u -c "$nounset_script" >/dev/null 2>&1 ||
   fail "the batch itself runs under set -u when no guard trips it"
 pass "a guard group that dies part way fails the whole batch, so the menu keeps its last answers"
-
-fingerprint_guard=$(menu_js '
-  const items = menu.parseMenuJsonc(fs.readFileSync(path.join(process.env.ROOT, "default/omarchy/omarchy-menu.jsonc"), "utf8"))
-  return items.find(item => item.id === "remove.security.fingerprint").when
-')
-for backend in fprintd python-validity; do
-  installed="$backend" bash -c 'omarchy-pkg-present() { [[ $* == "$installed" ]]; }
-  '"$fingerprint_guard" || fail "fingerprint removal is available with $backend installed"
-done
-pass "fingerprint removal is available with either backend installed"
 
 # Update > Extra Themes runs omarchy-theme-update, which pulls the themes that
 # came from a git clone and skips everything else, so the guard has to answer
